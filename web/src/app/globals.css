@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens from the Figma file (light = "Desktop - 7", dark = "Desktop - 13"). */
+:root {
+  --navy: #0c1d3e; /* text/5, header and footer */
+  --blue-50: #f0f4fb;
+  --blue-100: #cfdcf4;
+  --blue-400: #83a4e2;
+  --blue-600: #5b80c7;
+  --blue-700: #47649b;
+  --blue-800: #374e78;
+  --blue-900: #2a3b5c;
+
+  --section: #ffffff;
+  --section-alt: #f0f4fb;
+  --card: #ffffff;
+  --tile: #f0f4fb;
+  --border: #cfdcf4;
+  --panel: #2a3b5c; /* highlighted panels (camera tile, Care plan, guide) */
+  --heading: #0c1d3e;
+  --body: #526384;
+  --eyebrow: #47649b;
+  --link: #374e78;
+  --chart: #5b80c7;
+  --btn: #2a3b5c;
+  --btn-text: #f0f4fb;
+  --btn-soft: #f0f4fb;
+  --btn-soft-text: #0c1d3e;
+  --btn-on-panel: #f0f4fb;
+  --warn: #b4232c;
+  --warn-soft: #fdecec;
+}
+
+.dark {
+  --section: #0f192b;
+  --section-alt: #0b1220;
+  --card: #17243a;
+  --tile: #101c30;
+  --border: #304361;
+  --panel: #213655;
+  --heading: #f0f4fb;
+  --body: #cfdcf4;
+  --eyebrow: #83a4e2;
+  --link: #83a4e2;
+  --chart: #83a4e2;
+  --btn: #83a4e2;
+  --btn-text: #0c1d3e;
+  --btn-soft: #101c30;
+  --btn-soft-text: #f0f4fb;
+  --btn-on-panel: #83a4e2;
+  --warn: #ff8a8f;
+  --warn-soft: #3a1a24;
+}
+
+@theme inline {
+  --color-navy: var(--navy);
+  --color-blue-50: var(--blue-50);
+  --color-blue-100: var(--blue-100);
+  --color-blue-400: var(--blue-400);
+  --color-blue-600: var(--blue-600);
+  --color-blue-700: var(--blue-700);
+  --color-blue-800: var(--blue-800);
+  --color-blue-900: var(--blue-900);
+
+  --color-section: var(--section);
+  --color-section-alt: var(--section-alt);
+  --color-card: var(--card);
+  --color-tile: var(--tile);
+  --color-line: var(--border);
+  --color-panel: var(--panel);
+  --color-heading: var(--heading);
+  --color-body: var(--body);
+  --color-eyebrow: var(--eyebrow);
+  --color-link: var(--link);
+  --color-chart: var(--chart);
+  --color-btn: var(--btn);
+  --color-btn-text: var(--btn-text);
+  --color-btn-soft: var(--btn-soft);
+  --color-btn-soft-text: var(--btn-soft-text);
+  --color-btn-on-panel: var(--btn-on-panel);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-cal: var(--font-cal-sans), var(--font-poppins), sans-serif;
+
+  /* Figma text styles: T3 61, B1 44, B2 31, B3 22, B4 16, caption 11 */
+  --text-t3: 61px;
+  --text-t3--line-height: 1.2;
+  --text-b1: 44px;
+  --text-b1--line-height: 1.2;
+  --text-b2: 31px;
+  --text-b2--line-height: 1.2;
+  --text-b3: 22px;
+  --text-b3--line-height: 1.2;
+  --text-b4: 16px;
+  --text-b4--line-height: 1.2;
+  --text-caption: 11px;
+  --text-caption--line-height: 1.2;
+  --text-caption--letter-spacing: 0.22px;
+
+  --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--section-alt);
+  color: var(--heading);
+}
+

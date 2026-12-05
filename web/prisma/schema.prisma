@@ -1,0 +1,157 @@
+// WarnIce — cold-chain monitoring: marketing content, leads, accounts and live cold-room data.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ---------- Accounts ----------
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  role         String         @default("USER") // USER | ADMIN
+  createdAt    DateTime       @default(now())
+  quotes       QuoteRequest[]
+}
+
+// ---------- Live monitoring (hero dashboard) ----------
+
+model ColdRoom {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  name        String
+  online      Boolean         @default(true)
+  tempMin     Float
+  tempMax     Float
+  tempAlert   Float // alert threshold shown as "Seuil"
+  humidityMin Float
+  humidityMax Float
+  cameraFeeds Int             @default(2)
+  doorClosed  Boolean         @default(true)
+  noseStatus  String          @default("OK") // OK | ODOR
+  readings    SensorReading[]
+  alerts      Alert[]
+  createdAt   DateTime        @default(now())
+}
+
+model SensorReading {
+  id          String   @id @default(cuid())
+  roomId      String
+  room        ColdRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  temperature Float
+  humidity    Float
+  recordedAt  DateTime @default(now())
+
+  @@index([roomId, recordedAt])
+}
+
+model Alert {
+  id         String    @id @default(cuid())
+  roomId     String
+  room       ColdRoom  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  kind       String // TEMPERATURE | HUMIDITY | ODOR | DOOR
+  message    String
+  simulated  Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  @@index([roomId, resolvedAt])
+}
+
+// ---------- Site content (one row per locale: fr | en | ar) ----------
+
+model GalleryItem {
+  id       String @id @default(cuid())
+  locale   String
+  order    Int
+  category String
+  title    String
+  imageUrl String
+  // Crop of the source photo, as CSS percentages (matches the Figma image fill)
+  cropW    Float
+  cropH    Float
+  cropX    Float
+  cropY    Float
+
+  @@index([locale, order])
+}
+
+model Equipment {
+  id          String @id @default(cuid())
+  locale      String
+  order       Int
+  icon        String // camera | wind | waterdrop | thermometer
+  tag         String
+  name        String
+  description String
+
+  @@index([locale, order])
+}
+
+model ServiceStep {
+  id          String @id @default(cuid())
+  locale      String
+  order       Int
+  title       String
+  description String
+
+  @@index([locale, order])
+}
+
+model Plan {
+  id          String  @id @default(cuid())
+  locale      String
+  order       Int
+  slug        String // purchase | care
+  name        String
+  badge       String
+  priceDa     Int
+  period      String
+  description String
+  features    String // JSON array of strings
+  cta         String
+  featured    Boolean @default(false)
+
+  @@unique([locale, slug])
+}
+
+model ContactChannel {
+  id     String @id @default(cuid())
+  order  Int
+  kind   String // phone | email | instagram | facebook
+  value  String
+  href   String
+}
+
+// ---------- Leads ----------
+
+model GuideSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  locale    String   @default("fr")
+  createdAt DateTime @default(now())
+}
+
+model QuoteRequest {
+  id        String   @id @default(cuid())
+  kind      String   @default("QUOTE") // QUOTE | AUDIT | VISIT | INSTALL
+  planSlug  String?
+  name      String
+  location  String
+  space     String
+  contact   String
+  locale    String   @default("fr")
+  status    String   @default("NEW") // NEW | CONTACTED | DONE
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+}
