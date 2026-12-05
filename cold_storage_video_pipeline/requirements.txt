@@ -1,9 +1,0 @@
-# Core (offline dry-run / local render)
-pillow>=10.1
-numpy>=1.24
-imageio-ffmpeg>=0.5     # bundles an ffmpeg binary; a system ffmpeg on PATH is used first if present
-edge-tts>=6.1           # free neural TTS with word timings (needs internet)
-requests>=2.31          # OpenAI images, Runway, Kling HTTP calls
-
-# Optional: VIDEO_PROVIDER=veo
-# google-genai>=1.0
