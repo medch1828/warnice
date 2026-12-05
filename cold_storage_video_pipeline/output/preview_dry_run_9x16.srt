@@ -1,0 +1,135 @@
+1
+00:00:00,150 --> 00:00:00,896
+Meet Sam.
+
+2
+00:00:00,731 --> 00:00:02,498
+He owns a cold-storage warehouse.
+
+3
+00:00:02,356 --> 00:00:03,900
+Everything is under control.
+
+4
+00:00:04,150 --> 00:00:04,929
+Tonight,
+
+5
+00:00:04,793 --> 00:00:07,318
+one compressor quietly starts to fail.
+
+6
+00:00:07,167 --> 00:00:08,149
+One degree.
+
+7
+00:00:08,008 --> 00:00:08,905
+Then two.
+
+8
+00:00:09,150 --> 00:00:10,545
+Nobody's watching.
+
+9
+00:00:10,419 --> 00:00:12,491
+The old alarm only rings once
+
+10
+00:00:12,322 --> 00:00:13,897
+the damage is done.
+
+11
+00:00:14,150 --> 00:00:15,273
+Morning.
+
+12
+00:00:15,175 --> 00:00:17,426
+Sam opens the door.
+
+13
+00:00:17,305 --> 00:00:18,909
+Every pallet,
+
+14
+00:00:18,804 --> 00:00:19,855
+ruined.
+
+15
+00:00:20,150 --> 00:00:23,033
+His clients call.
+
+16
+00:00:22,950 --> 00:00:25,810
+Then they cancel.
+
+17
+00:00:26,150 --> 00:00:27,393
+Now meet Lina.
+
+18
+00:00:27,246 --> 00:00:28,275
+Same night.
+
+19
+00:00:28,133 --> 00:00:29,867
+Same failing compressor.
+
+20
+00:00:30,150 --> 00:00:32,364
+But Lina's fridges have a ColdGuard
+
+21
+00:00:32,219 --> 00:00:32,951
+sensor.
+
+22
+00:00:32,810 --> 00:00:33,709
+At 2 AM,
+
+23
+00:00:33,549 --> 00:00:35,083
+her phone warns her:
+
+24
+00:00:34,928 --> 00:00:36,896
+spoilage risk in room three.
+
+25
+00:00:37,150 --> 00:00:39,521
+She calls her technician.
+
+26
+00:00:39,431 --> 00:00:42,231
+Fixed before a single pallet is
+
+27
+00:00:42,059 --> 00:00:42,881
+lost.
+
+28
+00:00:43,150 --> 00:00:44,265
+Same failure.
+
+29
+00:00:44,132 --> 00:00:45,154
+Same night.
+
+30
+00:00:45,011 --> 00:00:47,878
+One of them found out before it happened.
+
+31
+00:00:48,150 --> 00:00:49,069
+ColdGuard.
+
+32
+00:00:48,948 --> 00:00:51,123
+Sensors and an app that predict
+
+33
+00:00:50,971 --> 00:00:52,917
+spoilage before it starts.
+
+34
+00:00:52,781 --> 00:00:54,897
+Message us for a free demo.

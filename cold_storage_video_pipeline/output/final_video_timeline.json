@@ -1,0 +1,782 @@
+[
+  {
+    "scene": 1,
+    "start": 0.0,
+    "end": 4.0,
+    "narration": "Meet Sam. He owns a cold-storage warehouse. Everything is under control.",
+    "source": "local:ken_burns_in",
+    "words": [
+      {
+        "w": "Meet",
+        "start": 0.145,
+        "end": 0.388,
+        "highlight": false
+      },
+      {
+        "w": "Sam.",
+        "start": 0.398,
+        "end": 0.793,
+        "highlight": false
+      },
+      {
+        "w": "He",
+        "start": 0.864,
+        "end": 1.026,
+        "highlight": false
+      },
+      {
+        "w": "owns",
+        "start": 1.046,
+        "end": 1.229,
+        "highlight": false
+      },
+      {
+        "w": "a",
+        "start": 1.239,
+        "end": 1.289,
+        "highlight": false
+      },
+      {
+        "w": "cold-storage",
+        "start": 1.31,
+        "end": 1.836,
+        "highlight": false
+      },
+      {
+        "w": "warehouse.",
+        "start": 1.846,
+        "end": 2.343,
+        "highlight": false
+      },
+      {
+        "w": "Everything",
+        "start": 2.414,
+        "end": 2.86,
+        "highlight": false
+      },
+      {
+        "w": "is",
+        "start": 2.87,
+        "end": 2.981,
+        "highlight": false
+      },
+      {
+        "w": "under",
+        "start": 3.001,
+        "end": 3.224,
+        "highlight": false
+      },
+      {
+        "w": "control.",
+        "start": 3.234,
+        "end": 3.761,
+        "highlight": false
+      }
+    ]
+  },
+  {
+    "scene": 2,
+    "start": 4.0,
+    "end": 9.0,
+    "narration": "Tonight, one compressor quietly starts to fail. One degree. Then two.",
+    "source": "local:shake",
+    "words": [
+      {
+        "w": "Tonight,",
+        "start": 4.15,
+        "end": 4.525,
+        "highlight": false
+      },
+      {
+        "w": "one",
+        "start": 4.605,
+        "end": 4.775,
+        "highlight": false
+      },
+      {
+        "w": "compressor",
+        "start": 4.787,
+        "end": 5.287,
+        "highlight": false
+      },
+      {
+        "w": "quietly",
+        "start": 5.31,
+        "end": 5.719,
+        "highlight": false
+      },
+      {
+        "w": "starts",
+        "start": 5.741,
+        "end": 6.071,
+        "highlight": false
+      },
+      {
+        "w": "to",
+        "start": 6.094,
+        "end": 6.185,
+        "highlight": false
+      },
+      {
+        "w": "fail.",
+        "start": 6.196,
+        "end": 6.594,
+        "highlight": false
+      },
+      {
+        "w": "One",
+        "start": 6.674,
+        "end": 6.958,
+        "highlight": false
+      },
+      {
+        "w": "degree.",
+        "start": 6.98,
+        "end": 7.526,
+        "highlight": false
+      },
+      {
+        "w": "Then",
+        "start": 7.606,
+        "end": 7.913,
+        "highlight": false
+      },
+      {
+        "w": "two.",
+        "start": 7.924,
+        "end": 8.31,
+        "highlight": false
+      }
+    ]
+  },
+  {
+    "scene": 3,
+    "start": 9.0,
+    "end": 14.0,
+    "narration": "Nobody's watching. The old alarm only rings once the damage is done.",
+    "source": "local:pan_right",
+    "words": [
+      {
+        "w": "Nobody's",
+        "start": 9.15,
+        "end": 9.684,
+        "highlight": false
+      },
+      {
+        "w": "watching.",
+        "start": 9.707,
+        "end": 10.173,
+        "highlight": false
+      },
+      {
+        "w": "The",
+        "start": 10.253,
+        "end": 10.378,
+        "highlight": false
+      },
+      {
+        "w": "old",
+        "start": 10.4,
+        "end": 10.594,
+        "highlight": false
+      },
+      {
+        "w": "alarm",
+        "start": 10.616,
+        "end": 10.969,
+        "highlight": false
+      },
+      {
+        "w": "only",
+        "start": 10.98,
+        "end": 11.241,
+        "highlight": false
+      },
+      {
+        "w": "rings",
+        "start": 11.264,
+        "end": 11.525,
+        "highlight": false
+      },
+      {
+        "w": "once",
+        "start": 11.548,
+        "end": 11.787,
+        "highlight": false
+      },
+      {
+        "w": "the",
+        "start": 11.798,
+        "end": 11.9,
+        "highlight": false
+      },
+      {
+        "w": "damage",
+        "start": 11.923,
+        "end": 12.241,
+        "highlight": false
+      },
+      {
+        "w": "is",
+        "start": 12.264,
+        "end": 12.378,
+        "highlight": false
+      },
+      {
+        "w": "done.",
+        "start": 12.4,
+        "end": 12.741,
+        "highlight": false
+      }
+    ]
+  },
+  {
+    "scene": 4,
+    "start": 14.0,
+    "end": 20.0,
+    "narration": "Morning. Sam opens the door. Every pallet, ruined.",
+    "source": "local:ken_burns_out",
+    "words": [
+      {
+        "w": "Morning.",
+        "start": 14.15,
+        "end": 14.73,
+        "highlight": false
+      },
+      {
+        "w": "Sam",
+        "start": 14.81,
+        "end": 15.162,
+        "highlight": false
+      },
+      {
+        "w": "opens",
+        "start": 15.185,
+        "end": 15.514,
+        "highlight": false
+      },
+      {
+        "w": "the",
+        "start": 15.537,
+        "end": 15.639,
+        "highlight": false
+      },
+      {
+        "w": "door.",
+        "start": 15.662,
+        "end": 16.06,
+        "highlight": false
+      },
+      {
+        "w": "Every",
+        "start": 16.14,
+        "end": 16.458,
+        "highlight": false
+      },
+      {
+        "w": "pallet,",
+        "start": 16.48,
+        "end": 16.867,
+        "highlight": false
+      },
+      {
+        "w": "ruined.",
+        "start": 16.947,
+        "end": 17.39,
+        "highlight": false
+      }
+    ]
+  },
+  {
+    "scene": 5,
+    "start": 20.0,
+    "end": 26.0,
+    "narration": "His clients call. Then they cancel.",
+    "source": "local:shake_light",
+    "words": [
+      {
+        "w": "His",
+        "start": 20.15,
+        "end": 20.355,
+        "highlight": false
+      },
+      {
+        "w": "clients",
+        "start": 20.366,
+        "end": 20.775,
+        "highlight": false
+      },
+      {
+        "w": "call.",
+        "start": 20.798,
+        "end": 21.207,
+        "highlight": false
+      },
+      {
+        "w": "Then",
+        "start": 21.287,
+        "end": 21.559,
+        "highlight": false
+      },
+      {
+        "w": "they",
+        "start": 21.571,
+        "end": 21.673,
+        "highlight": false
+      },
+      {
+        "w": "cancel.",
+        "start": 21.696,
+        "end": 22.241,
+        "highlight": false
+      }
+    ]
+  },
+  {
+    "scene": 6,
+    "start": 26.0,
+    "end": 30.0,
+    "narration": "Now meet Lina. Same night. Same failing compressor.",
+    "source": "local:shake",
+    "words": [
+      {
+        "w": "Now",
+        "start": 26.15,
+        "end": 26.468,
+        "highlight": false
+      },
+      {
+        "w": "meet",
+        "start": 26.48,
+        "end": 26.707,
+        "highlight": false
+      },
+      {
+        "w": "Lina.",
+        "start": 26.718,
+        "end": 27.105,
+        "highlight": false
+      },
+      {
+        "w": "Same",
+        "start": 27.185,
+        "end": 27.56,
+        "highlight": false
+      },
+      {
+        "w": "night.",
+        "start": 27.571,
+        "end": 27.957,
+        "highlight": false
+      },
+      {
+        "w": "Same",
+        "start": 28.037,
+        "end": 28.424,
+        "highlight": false
+      },
+      {
+        "w": "failing",
+        "start": 28.446,
+        "end": 28.787,
+        "highlight": false
+      },
+      {
+        "w": "compressor.",
+        "start": 28.799,
+        "end": 29.435,
+        "highlight": false
+      }
+    ]
+  },
+  {
+    "scene": 7,
+    "start": 30.0,
+    "end": 37.0,
+    "narration": "But Lina's fridges have a ColdGuard sensor. At 2 AM, her phone warns her: spoilage risk in room three.",
+    "source": "local:pulse_glow",
+    "words": [
+      {
+        "w": "But",
+        "start": 30.15,
+        "end": 30.33,
+        "highlight": false
+      },
+      {
+        "w": "Lina's",
+        "start": 30.35,
+        "end": 30.637,
+        "highlight": false
+      },
+      {
+        "w": "fridges",
+        "start": 30.669,
+        "end": 30.993,
+        "highlight": false
+      },
+      {
+        "w": "have",
+        "start": 31.029,
+        "end": 31.245,
+        "highlight": false
+      },
+      {
+        "w": "a",
+        "start": 31.269,
+        "end": 31.377,
+        "highlight": false
+      },
+      {
+        "w": "ColdGuard",
+        "start": 31.389,
+        "end": 31.784,
+        "highlight": false
+      },
+      {
+        "w": "sensor.",
+        "start": 31.828,
+        "end": 32.259,
+        "highlight": false
+      },
+      {
+        "w": "At",
+        "start": 32.307,
+        "end": 32.451,
+        "highlight": false
+      },
+      {
+        "w": "2",
+        "start": 32.467,
+        "end": 32.575,
+        "highlight": false
+      },
+      {
+        "w": "AM,",
+        "start": 32.587,
+        "end": 32.875,
+        "highlight": false
+      },
+      {
+        "w": "her",
+        "start": 32.907,
+        "end": 33.086,
+        "highlight": false
+      },
+      {
+        "w": "phone",
+        "start": 33.106,
+        "end": 33.358,
+        "highlight": false
+      },
+      {
+        "w": "warns",
+        "start": 33.386,
+        "end": 33.638,
+        "highlight": false
+      },
+      {
+        "w": "her:",
+        "start": 33.666,
+        "end": 33.989,
+        "highlight": false
+      },
+      {
+        "w": "spoilage",
+        "start": 34.025,
+        "end": 34.385,
+        "highlight": false
+      },
+      {
+        "w": "risk",
+        "start": 34.425,
+        "end": 34.641,
+        "highlight": false
+      },
+      {
+        "w": "in",
+        "start": 34.665,
+        "end": 34.808,
+        "highlight": false
+      },
+      {
+        "w": "room",
+        "start": 34.824,
+        "end": 35.04,
+        "highlight": false
+      },
+      {
+        "w": "three.",
+        "start": 35.064,
+        "end": 35.46,
+        "highlight": false
+      }
+    ]
+  },
+  {
+    "scene": 8,
+    "start": 37.0,
+    "end": 43.0,
+    "narration": "She calls her technician. Fixed before a single pallet is lost.",
+    "source": "local:ken_burns_in",
+    "words": [
+      {
+        "w": "She",
+        "start": 37.15,
+        "end": 37.343,
+        "highlight": false
+      },
+      {
+        "w": "calls",
+        "start": 37.366,
+        "end": 37.639,
+        "highlight": false
+      },
+      {
+        "w": "her",
+        "start": 37.661,
+        "end": 37.786,
+        "highlight": false
+      },
+      {
+        "w": "technician.",
+        "start": 37.798,
+        "end": 38.389,
+        "highlight": false
+      },
+      {
+        "w": "Fixed",
+        "start": 38.469,
+        "end": 38.832,
+        "highlight": false
+      },
+      {
+        "w": "before",
+        "start": 38.855,
+        "end": 39.116,
+        "highlight": false
+      },
+      {
+        "w": "a",
+        "start": 39.139,
+        "end": 39.196,
+        "highlight": false
+      },
+      {
+        "w": "single",
+        "start": 39.219,
+        "end": 39.571,
+        "highlight": false
+      },
+      {
+        "w": "pallet",
+        "start": 39.594,
+        "end": 39.912,
+        "highlight": false
+      },
+      {
+        "w": "is",
+        "start": 39.923,
+        "end": 40.037,
+        "highlight": false
+      },
+      {
+        "w": "lost.",
+        "start": 40.06,
+        "end": 40.48,
+        "highlight": false
+      }
+    ]
+  },
+  {
+    "scene": 9,
+    "start": 43.0,
+    "end": 48.0,
+    "narration": "Same failure. Same night. One of them found out before it happened.",
+    "source": "local:split_screen",
+    "words": [
+      {
+        "w": "Same",
+        "start": 43.15,
+        "end": 43.514,
+        "highlight": false
+      },
+      {
+        "w": "failure.",
+        "start": 43.525,
+        "end": 44.036,
+        "highlight": false
+      },
+      {
+        "w": "Same",
+        "start": 44.116,
+        "end": 44.491,
+        "highlight": false
+      },
+      {
+        "w": "night.",
+        "start": 44.503,
+        "end": 44.889,
+        "highlight": false
+      },
+      {
+        "w": "One",
+        "start": 44.969,
+        "end": 45.185,
+        "highlight": false
+      },
+      {
+        "w": "of",
+        "start": 45.208,
+        "end": 45.287,
+        "highlight": false
+      },
+      {
+        "w": "them",
+        "start": 45.299,
+        "end": 45.458,
+        "highlight": false
+      },
+      {
+        "w": "found",
+        "start": 45.48,
+        "end": 45.765,
+        "highlight": false
+      },
+      {
+        "w": "out",
+        "start": 45.787,
+        "end": 45.946,
+        "highlight": false
+      },
+      {
+        "w": "before",
+        "start": 45.958,
+        "end": 46.265,
+        "highlight": true
+      },
+      {
+        "w": "it",
+        "start": 46.287,
+        "end": 46.344,
+        "highlight": true
+      },
+      {
+        "w": "happened.",
+        "start": 46.367,
+        "end": 46.81,
+        "highlight": true
+      }
+    ]
+  },
+  {
+    "scene": 10,
+    "start": 48.0,
+    "end": 55.0,
+    "narration": "ColdGuard. Sensors and an app that predict spoilage before it starts. Message us for a free demo.",
+    "source": "local:logo_reveal",
+    "words": [
+      {
+        "w": "ColdGuard.",
+        "start": 48.15,
+        "end": 48.923,
+        "highlight": false
+      },
+      {
+        "w": "Sensors",
+        "start": 49.003,
+        "end": 49.537,
+        "highlight": false
+      },
+      {
+        "w": "and",
+        "start": 49.56,
+        "end": 49.662,
+        "highlight": false
+      },
+      {
+        "w": "an",
+        "start": 49.685,
+        "end": 49.775,
+        "highlight": false
+      },
+      {
+        "w": "app",
+        "start": 49.798,
+        "end": 49.98,
+        "highlight": false
+      },
+      {
+        "w": "that",
+        "start": 50.003,
+        "end": 50.128,
+        "highlight": false
+      },
+      {
+        "w": "predict",
+        "start": 50.139,
+        "end": 50.457,
+        "highlight": true
+      },
+      {
+        "w": "spoilage",
+        "start": 50.48,
+        "end": 50.9,
+        "highlight": false
+      },
+      {
+        "w": "before",
+        "start": 50.912,
+        "end": 51.185,
+        "highlight": false
+      },
+      {
+        "w": "it",
+        "start": 51.196,
+        "end": 51.264,
+        "highlight": false
+      },
+      {
+        "w": "starts.",
+        "start": 51.287,
+        "end": 51.741,
+        "highlight": false
+      },
+      {
+        "w": "Message",
+        "start": 51.821,
+        "end": 52.23,
+        "highlight": false
+      },
+      {
+        "w": "us",
+        "start": 52.253,
+        "end": 52.401,
+        "highlight": false
+      },
+      {
+        "w": "for",
+        "start": 52.424,
+        "end": 52.571,
+        "highlight": false
+      },
+      {
+        "w": "a",
+        "start": 52.583,
+        "end": 52.628,
+        "highlight": false
+      },
+      {
+        "w": "free",
+        "start": 52.651,
+        "end": 52.867,
+        "highlight": false
+      },
+      {
+        "w": "demo.",
+        "start": 52.89,
+        "end": 53.321,
+        "highlight": false
+      }
+    ]
+  }
+]
