@@ -1,0 +1,141 @@
+{
+  "title": "Same failure. Same night. — {COMPANY_NAME} promo",
+  "total_duration": 55.0,
+  "character_bible": {
+    "STYLE": "bright 3D animated short-film style, soft global illumination, clean shapes, expressive faces, cinematic depth of field, cool blue-teal palette with warm accents, no text, no watermark",
+    "SAM": "Sam, a stocky man in his mid-40s with a short salt-and-pepper beard, short dark hair, warm brown skin, wearing a navy quilted work vest over a grey long-sleeve shirt, dark work trousers and safety boots",
+    "LINA": "Lina, a woman in her mid-30s with a high black ponytail, olive skin, wearing a teal quilted work vest over a white long-sleeve shirt, dark work trousers, safety boots and a small silver watch",
+    "WAREHOUSE": "a large industrial cold-storage warehouse: polished concrete floor, tall stainless-steel cold-room doors with thick plastic strip curtains, wooden pallets stacked with boxed fresh produce and dairy, frosty air, overhead LED strip lights, a wall-mounted compressor unit with a cooling fan",
+    "MASCOT": "a friendly cartoon ice-cube mascot: translucent pale-blue cube body with rounded edges, small sparkling highlights, big round black eyes, a wide smile, tiny white gloved hands and short legs",
+    "SENSOR": "a small white {COMPANY_NAME} wireless temperature sensor puck with a teal status LED, mounted inside the cold room",
+    "PHONE": "a modern smartphone showing a clean {COMPANY_NAME} app notification card with a red warning icon reading 'Spoilage risk – Room 3'"
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "start": 0.0,
+      "end": 4.0,
+      "visual": "Sam proudly in front of a huge cold room.",
+      "narration": "Meet Sam. He owns a cold-storage warehouse. Everything is under control.",
+      "image_prompt": "{STYLE}. Wide shot, daytime. {SAM} stands proudly with arms crossed and a confident smile in front of a huge cold room in {WAREHOUSE}. Low camera angle makes the cold room feel enormous.",
+      "video_prompt": "Slow push-in towards Sam, he gives a satisfied nod, cold mist drifts from the strip curtains behind him, lights hum steadily. Stable camera, calm mood.",
+      "local_motion": "ken_burns_in",
+      "placeholder": {"time": "day", "elements": ["warehouse", "pallets_fresh", "person:sam"]}
+    },
+    {
+      "id": 2,
+      "start": 4.0,
+      "end": 9.0,
+      "visual": "Night, a compressor shaking, a thermometer slowly climbing.",
+      "narration": "Tonight, one compressor quietly starts to fail. One degree. Then two.",
+      "image_prompt": "{STYLE}. Night, the warehouse is dark and empty, lit only by a cold blue security light. Close-up of the wall-mounted compressor unit from {WAREHOUSE}, slightly rattling, next to an analog wall thermometer whose red needle points a little above the safe zone.",
+      "video_prompt": "The compressor shakes and vibrates with small jerky motions, the fan stutters, the thermometer needle slowly climbs by two degrees. Subtle handheld tension, ominous mood.",
+      "local_motion": "shake",
+      "placeholder": {"time": "night", "elements": ["compressor", "thermometer:rising"]}
+    },
+    {
+      "id": 3,
+      "start": 9.0,
+      "end": 14.0,
+      "visual": "Sam asleep, an old alarm silent on the wall.",
+      "narration": "Nobody's watching. The old alarm only rings once the damage is done.",
+      "image_prompt": "{STYLE}. Night, dim moonlit bedroom. {SAM} sleeps peacefully in bed, unaware. Cut-in detail: an old dusty beige alarm box with a grey bell hangs silent on a warehouse wall, its indicator light off.",
+      "video_prompt": "Slow drift across the sleeping Sam, his chest rises and falls; moonlight shifts gently; the old alarm stays silent and still. Quiet, uneasy mood.",
+      "local_motion": "pan_right",
+      "placeholder": {"time": "night", "elements": ["bed", "person:sam:asleep@0.42", "alarm:silent"]}
+    },
+    {
+      "id": 4,
+      "start": 14.0,
+      "end": 20.0,
+      "visual": "Morning, Sam opens the door, shocked, pallets of spoiled food.",
+      "narration": "Morning. Sam opens the door. Every pallet, ruined.",
+      "image_prompt": "{STYLE}. Morning, harsh daylight spills in. {SAM} has just pulled open the cold-room door of {WAREHOUSE} and freezes in shock, hands on his head. Inside: pallets of spoiled food, wilted produce, swollen dairy cartons, puddles of melted ice, warm humid haze.",
+      "video_prompt": "The heavy door swings open, warm haze rolls out, Sam steps back in shock, the camera slowly pushes past him to reveal the ruined pallets.",
+      "local_motion": "ken_burns_out",
+      "placeholder": {"time": "morning", "elements": ["warehouse:open", "pallets_spoiled", "person:sam:shocked"]}
+    },
+    {
+      "id": 5,
+      "start": 20.0,
+      "end": 26.0,
+      "visual": "Phone ringing, angry clients with arms crossed.",
+      "narration": "His clients call. Then they cancel.",
+      "image_prompt": "{STYLE}. Sam's smartphone on a desk vibrating with an incoming call, screen glowing. Behind it, a row of three angry business clients in suits with arms crossed, frowning.",
+      "video_prompt": "The phone buzzes and rattles on the desk, call icons pop; the clients shake their heads and turn away one by one.",
+      "local_motion": "shake_light",
+      "placeholder": {"time": "day", "elements": ["clients", "phone:ringing"]}
+    },
+    {
+      "id": 6,
+      "start": 26.0,
+      "end": 30.0,
+      "visual": "Lina in an identical warehouse, same night, same shaking compressor.",
+      "narration": "Now meet Lina. Same night. Same failing compressor.",
+      "image_prompt": "{STYLE}. Night, the same cold blue security light. {LINA} stands confidently in {WAREHOUSE}, identical to Sam's. Beside her the same wall-mounted compressor is rattling. On the cold-room wall: {SENSOR}.",
+      "video_prompt": "The compressor shakes exactly like before, but the camera settles on Lina, calm and composed; the sensor LED blinks teal.",
+      "local_motion": "shake",
+      "placeholder": {"time": "night", "elements": ["warehouse", "compressor:small", "sensor@0.16", "person:lina"]}
+    },
+    {
+      "id": 7,
+      "start": 30.0,
+      "end": 37.0,
+      "visual": "Lina's phone lights up at 2 AM with a risk alert.",
+      "narration": "But Lina's fridges have a {COMPANY_NAME} sensor. At 2 AM, her phone warns her: spoilage risk in room three.",
+      "image_prompt": "{STYLE}. Dark bedroom at night, a bedside clock shows 2:00. {PHONE} lights up on the nightstand, casting a bright glow. {LINA} is waking up, propping herself on one elbow to look at it.",
+      "video_prompt": "The phone screen lights up and pulses with the alert, glow spreads across the dark room, Lina wakes and reaches for the phone. Smooth slow push-in on the screen.",
+      "local_motion": "pulse_glow",
+      "placeholder": {"time": "night", "elements": ["clock_2am", "phone:alert@0.56"]}
+    },
+    {
+      "id": 8,
+      "start": 37.0,
+      "end": 43.0,
+      "visual": "Lina calls a technician, who repairs the compressor, with the pallets safe.",
+      "narration": "She calls her technician. Fixed before a single pallet is lost.",
+      "image_prompt": "{STYLE}. Night, warm work lights. {LINA} talks on her phone in {WAREHOUSE} while a technician in an orange jumpsuit with a toolbox repairs the wall-mounted compressor. Behind them, pallets of fresh produce are frosty and safe.",
+      "video_prompt": "The technician tightens a fitting, the compressor fan spins back to a smooth steady speed, the thermometer needle drops back to safe, Lina gives a relieved smile.",
+      "local_motion": "ken_burns_in",
+      "placeholder": {"time": "night", "elements": ["warehouse", "pallets_fresh", "compressor:small", "technician@0.62", "person:lina:phone@0.28"]}
+    },
+    {
+      "id": 9,
+      "start": 43.0,
+      "end": 48.0,
+      "visual": "Split screen: Sam with his head in his hands, Lina smiling.",
+      "narration": "Same failure. Same night. One of them found out before it happened.",
+      "image_prompt": "{STYLE}. Split-screen composition divided by a clean vertical line. Left half, warm desaturated tones: {SAM} sits with his head in his hands among spoiled pallets. Right half, bright cool tones: {LINA} smiles confidently with her arms crossed among fresh frosty pallets.",
+      "video_prompt": "Both halves slide in from opposite sides; Sam sinks lower, Lina's smile widens. Static framing after the slide.",
+      "local_motion": "split_screen",
+      "split": {
+        "a": {
+          "image_prompt": "{STYLE}. {SAM} sits on an upturned crate with his head in his hands among pallets of spoiled food, warm desaturated morning light.",
+          "placeholder": {"time": "morning", "elements": ["pallets_spoiled", "person:sam:despair"]}
+        },
+        "b": {
+          "image_prompt": "{STYLE}. {LINA} smiles confidently with arms crossed among pallets of fresh frosty produce, bright cool light.",
+          "placeholder": {"time": "day", "elements": ["pallets_fresh", "sensor", "person:lina:happy"]}
+        }
+      },
+      "placeholder": {"time": "day", "elements": []}
+    },
+    {
+      "id": 10,
+      "start": 48.0,
+      "end": 55.0,
+      "visual": "Logo reveal, the ice-cube narrator giving a thumbs-up.",
+      "narration": "{COMPANY_NAME}. Sensors and an app that predict spoilage before it starts. Message us for a free demo.",
+      "image_prompt": "{STYLE}. Clean gradient background in deep navy to teal with soft frost particles. {MASCOT} stands centred giving a big thumbs-up, leaving empty space above for a logo.",
+      "video_prompt": "The ice-cube mascot bounces in, winks and gives a thumbs-up; frost sparkles drift upward. Static camera, upbeat mood.",
+      "local_motion": "logo_reveal",
+      "overlay_logo": true,
+      "placeholder": {"time": "brand", "elements": ["mascot:thumbs_up"]}
+    }
+  ],
+  "posting": {
+    "template": "post_2",
+    "comment_keyword": "DEMO",
+    "hashtags": ["#coldchain", "#coldstorage", "#foodsafety", "#IoT", "#warehouse", "#predictivemaintenance", "#logistics"]
+  }
+}

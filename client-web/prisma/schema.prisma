@@ -1,0 +1,125 @@
+// WarnIce client site: cold rooms, sensor readings, stock batches, alerts and demo requests.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model ColdRoom {
+  id                String          @id @default(cuid())
+  code              String          @unique // CR-002
+  name              String // North cold room
+  site              String // North warehouse
+  zone              String // Zone B
+  storageType       String // POSITIVE | NEGATIVE
+  lengthM           Float
+  widthM            Float
+  heightM           Float
+  capacityKg        Int
+  coolingSystem     String // Direct expansion (DX)
+  compressorRef     String // CMP-02
+  tempMin           Float
+  tempMax           Float
+  humidityMin       Float
+  humidityMax       Float
+  allowedCategories String // JSON array of MEAT | FRUIT | VEGETABLE
+  allowedProducts   String // JSON array of labels, e.g. ["Meat", "Frozen beef"]
+  sensors           String // JSON array, e.g. ["Temperature", "Humidity", "Door", "Power"]
+  createdAt         DateTime        @default(now())
+  readings          SensorReading[]
+  batches           Batch[]
+  alerts            Alert[]
+}
+
+model SensorReading {
+  id           String   @id @default(cuid())
+  roomId       String
+  room         ColdRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  recordedAt   DateTime
+  temperature  Float
+  humidity     Float
+  powerOn      Boolean  @default(true)
+  doorOpen     Boolean  @default(false)
+  coolingOn    Boolean  @default(true)
+  compressorOn Boolean  @default(true)
+
+  @@index([roomId, recordedAt])
+}
+
+model Supplier {
+  id      String  @id @default(cuid())
+  name    String  @unique
+  batches Batch[]
+}
+
+model Batch {
+  id             String          @id @default(cuid())
+  lotCode        String          @unique // LOT-M241
+  category       String // MEAT | FRUIT | VEGETABLE
+  product        String // Frozen beef
+  supplierId     String
+  supplier       Supplier        @relation(fields: [supplierId], references: [id])
+  roomId         String
+  room           ColdRoom        @relation(fields: [roomId], references: [id])
+  location       String // Rack B · Level 2
+  receivedAt     DateTime
+  receivedKg     Float
+  unitsReceived  Int
+  unitLabel      String // cartons | crates
+  expiryDate     DateTime? // either an expiry date ...
+  expiryApproved Boolean         @default(false)
+  shelfLifeDays  Int? // ... or an approved shelf life counted from receivedAt
+  createdAt      DateTime        @default(now())
+  movements      StockMovement[]
+  alerts         Alert[]
+
+  @@index([category])
+}
+
+model StockMovement {
+  id         String   @id @default(cuid())
+  batchId    String
+  batch      Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  type       String // DISPATCHED | SOLD | DISCARDED
+  quantityKg Float
+  units      Int
+  note       String?
+  at         DateTime @default(now())
+
+  @@index([batchId])
+}
+
+model Alert {
+  id         String    @id @default(cuid())
+  roomId     String
+  room       ColdRoom  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  batchId    String?
+  batch      Batch?    @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  type       String // HIGH_TEMPERATURE | HUMIDITY | DOOR_OPEN | POWER_LOSS | CONNECTION_LOST | SHELF_LIFE
+  category   String // ROOM_CONDITIONS | EQUIPMENT | STOCK
+  severity   String // CRITICAL | WARNING | INFO
+  title      String
+  context    String // CR-001 · +8.2 °C · Target 0–4 °C
+  message    String
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  @@index([resolvedAt, createdAt])
+}
+
+model DemoRequest {
+  id           String   @id @default(cuid())
+  fullName     String
+  company      String
+  email        String
+  roomsRange   String // 1-2 | 3-5 | 6-10 | 11+
+  productTypes String // JSON array of MEAT | FRUIT | VEGETABLE | DAIRY | PHARMA | OTHER
+  status       String   @default("NEW") // NEW | CONTACTED | SCHEDULED | CLOSED
+  createdAt    DateTime @default(now())
+
+  @@index([email, createdAt])
+}

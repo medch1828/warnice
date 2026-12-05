@@ -1,0 +1,290 @@
+# -*- coding: utf-8 -*-
+"""
+E-nose parts and wired assembly.
+
+Creates two documents:
+  Part1_Components - every component on its own, laid out and labelled
+  Part2_Assembly   - everything mounted in the chamber and wired to the ESP32
+
+Needs esp32_enose_chamber.FCMacro in the same folder (it supplies the enclosure,
+built here for the two gas sensors the app reads: MQ-135 and MQ-136).
+Component shapes are simplified models, not manufacturer drawings.
+"""
+import os
+
+import FreeCAD as App
+import Part
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SAVE_DOCS = False        # True: also save both documents as .FCStd next to this file
+WIRE_D = 1.0
+
+# Load the enclosure macro without running its main()
+E = {"__name__": "enclosure"}
+with open(os.path.join(HERE, "esp32_enose_chamber.FCMacro"), encoding="utf-8") as fh:
+    exec(fh.read().replace("\nmain()\n", "\n"), E)
+E["N_GAS"] = 2
+
+V = App.Vector
+box, zcyl, cut, fuse = E["box"], E["zcyl"], E["cut"], E["fuse"]
+G = E["Geo"]()
+LID_TOP = G.H + E["LID_T"]
+PITCH = 2.54
+
+# Colours (R, G, B)
+BLACK, WHITE, SILVER = (0.08, 0.08, 0.09), (0.93, 0.93, 0.90), (0.75, 0.76, 0.78)
+GOLD, RED, ORANGE = (0.85, 0.65, 0.15), (0.85, 0.08, 0.08), (0.95, 0.50, 0.05)
+YELLOW, GREEN, BLUE = (0.95, 0.85, 0.10), (0.10, 0.65, 0.25), (0.10, 0.35, 0.90)
+PCB_BLUE, PCB_GREEN, PURPLE = (0.05, 0.20, 0.55), (0.05, 0.40, 0.20), (0.40, 0.15, 0.55)
+
+
+# --- Components. Each returns [(name, shape, colour), ...] and a dict of pin tips ---
+
+def esp32():
+    """30-pin DevKit V1, in its assembled position. USB faces +X."""
+    z = G.pcb_z
+    top = z + E["ESP_PCB_T"]
+    pcb = box(G.bx0, G.ym - E["ESP_BOARD_W"] / 2, z,
+              E["ESP_BOARD_L"], E["ESP_BOARD_W"], E["ESP_PCB_T"])
+    pcb = cut(pcb, [zcyl(x, y, z - 1, E["ESP_STANDOFF_PILOT"], 4)
+                    for x, y in E["standoff_centres"](G)])
+    shield = box(G.bx0 + 7, G.ym - 8, top, 17, 16, 3.0)
+    antenna = box(G.bx0 + 1, G.ym - 9, top, 6, 18, 0.8)
+    usb = box(G.bx1 - 6, G.ym - 4, top, 7, 8, 3.0)
+    buttons = Part.makeCompound([box(G.bx1 - 5, G.ym + s * 8 - 2, top, 4, 4, 2.0)
+                                 for s in (-1, 1)])
+    x0 = G.bcx - 7 * PITCH
+    rows = {"L": G.ym - 12.7, "R": G.ym + 12.7}
+    strips, pins = [], []
+    for y in rows.values():
+        strips.append(box(x0 - 1.3, y - 1.25, top, 14 * PITCH + 2.6, 2.5, 2.5))
+        pins += [box(x0 + i * PITCH - 0.32, y - 0.32, top + 2.5, 0.64, 0.64, 5.5)
+                 for i in range(15)]
+    names = {"D34": ("L", 3), "D35": ("L", 4), "GND_L": ("L", 13), "VIN": ("L", 14),
+             "D4": ("R", 10), "GND_R": ("R", 13), "3V3": ("R", 14)}
+    tips = {k: V(x0 + i * PITCH, rows[s], top + 8.0) for k, (s, i) in names.items()}
+    parts = [("ESP32_Board", pcb, BLACK), ("ESP32_Shield", shield, SILVER),
+             ("ESP32_Antenna", antenna, GOLD), ("ESP32_USB", usb, SILVER),
+             ("ESP32_Buttons", buttons, WHITE),
+             ("ESP32_HeaderStrips", Part.makeCompound(strips), BLACK),
+             ("ESP32_Pins", Part.makeCompound(pins), GOLD)]
+    return parts, tips
+
+
+def mq_module(tag, centre, board_colour, can_colour, stepped):
+    """MQ breakout on top of the lid, sensing can hanging into the gas bay."""
+    cx, cy = centre
+    pcb = box(cx - 16, cy - 12, LID_TOP, 32, 24, 1.6)
+    pcb = cut(pcb, [zcyl(cx + dx, cy + dy, LID_TOP - 1, E["MQ_SCREW_D"], 4)
+                    for dx, dy in E["MQ_SCREW_OFFSETS"]])
+    z_bot = G.z1 - E["MQ_HEAD_DROP"]
+    d = E["MQ_HEAD_D"]
+    h = LID_TOP - z_bot
+    if stepped:      # MQ-136 style: narrow cap on a wider base
+        can = fuse([zcyl(cx, cy, z_bot, d - 5, 5), zcyl(cx, cy, z_bot + 5, d, h - 5)])
+    else:            # MQ-135 style: straight can with a collar
+        can = fuse([zcyl(cx, cy, z_bot, d - 2, h), zcyl(cx, cy, z_bot + 6, d, 2)])
+    top = LID_TOP + 1.6
+    strip = box(cx - 5.3, cy + 7.75, top, 10.6, 2.5, 2.5)
+    trim = box(cx - 12, cy - 9, top, 6, 6, 4.0)
+    names = ["VCC", "GND", "DO", "AO"]
+    tips, pins = {}, []
+    for i, n in enumerate(names):
+        x = cx - 1.5 * PITCH + i * PITCH
+        pins.append(box(x - 0.32, cy + 8.68, top + 2.5, 0.64, 0.64, 4.0))
+        tips[n] = V(x, cy + 9.0, top + 6.5)
+    parts = [(tag + "_Board", pcb, board_colour), (tag + "_Sensor", can, can_colour),
+             (tag + "_Trimmer", trim, BLUE), (tag + "_Header", strip, BLACK),
+             (tag + "_Pins", Part.makeCompound(pins), GOLD)]
+    return parts, tips
+
+
+def dht22():
+    """DHT22 (temperature + humidity) pushed through the lid into the inlet channel."""
+    cx, cy = G.th
+    w, d = E["TH_BODY_X"], E["TH_BODY_Y"]
+    z_bot = G.z1 - E["TH_DROP"]
+    top = LID_TOP + 3.0
+    body = box(cx - w / 2, cy - d / 2, z_bot, w, d, top - z_bot)
+    grille = [box(cx - w / 2 + 2 + i * 2.5, cy - d / 2 - 0.5, z_bot + 2, 1.2, 1.5, 12)
+              for i in range(5)]
+    body = cut(body, grille)
+    tips, pins = {}, []
+    for i, n in enumerate(["VCC", "DATA", "NC", "GND"]):
+        x = cx - 1.5 * PITCH + i * PITCH
+        pins.append(box(x - 0.32, cy - 0.32, top, 0.64, 0.64, 5.0))
+        tips[n] = V(x, cy, top + 5.0)
+    return [("DHT22_Body", body, WHITE), ("DHT22_Pins", Part.makeCompound(pins), GOLD)], tips
+
+
+def divider():
+    """Two dividers (10k series, 15k to GND): MQ analog output (up to 5 V) -> ESP32 ADC (3.3 V max)."""
+    x, y, z = G.bx0 + 12, G.y0 + 2.0, G.z0
+    pcb = box(x, y, z, 24, 11, 1.6)
+    res, bands = [], []
+    for i in range(4):
+        px = x + 3 + i * 5.5
+        res.append(Part.makeCylinder(1.1, 6, V(px, y + 2.5, z + 2.7), V(0, 1, 0)))
+        bands.append(Part.makeCylinder(1.2, 0.8, V(px, y + 4.0, z + 2.7), V(0, 1, 0)))
+    res = [r.cut(b) for r, b in zip(res, bands)]
+    names = {"IN1": (3, 1.0), "IN2": (8.5, 1.0), "OUT1": (3, 9.8), "OUT2": (8.5, 9.8),
+             "GND": (19.5, 9.8)}
+    tips, pins = {}, []
+    for n, (dx, dy) in names.items():
+        pins.append(box(x + dx - 0.32, y + dy - 0.32, z + 1.6, 0.64, 0.64, 4.0))
+        tips[n] = V(x + dx, y + dy, z + 5.6)
+    parts = [("Divider_Board", pcb, PURPLE), ("Divider_Resistors", Part.makeCompound(res), ORANGE),
+             ("Divider_Bands", Part.makeCompound(bands), BLACK),
+             ("Divider_Pins", Part.makeCompound(pins), GOLD)]
+    return parts, tips
+
+
+# --- Wiring ----------------------------------------------------------------------
+
+def wire(points):
+    """Round wire through the points: a cylinder per segment, spheres at bends."""
+    pts = [p for i, p in enumerate(points) if i == 0 or (p - points[i - 1]).Length > 1e-6]
+    solids = []
+    for a, b in zip(pts, pts[1:]):
+        solids.append(Part.makeCylinder(WIRE_D / 2, (b - a).Length, a, b - a))
+    solids += [Part.makeSphere(WIRE_D / 2, p) for p in pts[1:-1]]
+    return Part.makeCompound(solids)
+
+
+def through_lid(start, end, lane):
+    """Route from a pin on top of the lid, through the lid hole, to a point in the ESP bay."""
+    hole_x = G.x_esp0 + E["LID_WIRE_D"] / 2.0 + 4.0
+    hx = hole_x + (lane % 3 - 1) * 1.8
+    hy = G.ym + (lane // 3 - 1) * 1.8
+    z_run = LID_TOP + 13 + lane * 1.4          # each wire has its own height
+    z_in = G.pcb_z + 16 + lane * 1.4
+    return [start, V(start.x, start.y, z_run), V(hx, start.y, z_run), V(hx, hy, z_run),
+            V(hx, hy, z_in), V(end.x, hy, z_in), V(end.x, end.y, z_in), end]
+
+
+def hop(start, end, z):
+    """Short link inside the ESP bay."""
+    return [start, V(start.x, start.y, z), V(end.x, start.y, z), V(end.x, end.y, z), end]
+
+
+def build_wiring(esp, mq135, mq136, th, div):
+    through = [  # (name, from, to, colour)
+        ("MQ135_5V", mq135["VCC"], esp["VIN"], RED),
+        ("MQ135_GND", mq135["GND"], esp["GND_L"], BLACK),
+        ("MQ135_AO_to_divider", mq135["AO"], div["IN1"], YELLOW),
+        ("MQ136_5V", mq136["VCC"], esp["VIN"], RED),
+        ("MQ136_GND", mq136["GND"], esp["GND_L"], BLACK),
+        ("MQ136_AO_to_divider", mq136["AO"], div["IN2"], GREEN),
+        ("DHT22_3V3", th["VCC"], esp["3V3"], ORANGE),
+        ("DHT22_DATA_GPIO4", th["DATA"], esp["D4"], BLUE),
+        ("DHT22_GND", th["GND"], esp["GND_R"], BLACK),
+    ]
+    out = [("Wire_" + n, wire(through_lid(a, b, i)), c)
+           for i, (n, a, b, c) in enumerate(through)]
+    short = [("MQ135_GPIO34", div["OUT1"], esp["D34"], YELLOW, 12.0),
+             ("MQ136_GPIO35", div["OUT2"], esp["D35"], GREEN, 13.5),
+             ("Divider_GND", div["GND"], esp["GND_L"], BLACK, 15.0)]
+    out += [("Wire_" + n, wire(hop(a, b, G.z0 + dz)), c) for n, a, b, c, dz in short]
+    return out
+
+
+# --- Documents -------------------------------------------------------------------
+
+def new_doc(name):
+    if name in App.listDocuments():
+        App.closeDocument(name)
+    return App.newDocument(name)
+
+
+def add(doc, group, name, shape, colour, transparency=0):
+    obj = doc.addObject("Part::Feature", name)
+    obj.Shape = shape
+    group.addObject(obj)
+    if App.GuiUp and obj.ViewObject is not None:
+        obj.ViewObject.ShapeColor = colour
+        obj.ViewObject.Transparency = transparency
+    return obj
+
+
+def group_of(doc, name):
+    return doc.addObject("App::DocumentObjectGroup", name)
+
+
+def finish(doc):
+    doc.recompute()
+    if App.GuiUp:
+        import FreeCADGui as Gui
+        view = Gui.getDocument(doc.Name).activeView()
+        view.viewIsometric()
+        view.fitAll()
+    if SAVE_DOCS:
+        doc.saveAs(os.path.join(HERE, doc.Name + ".FCStd"))
+
+
+def main():
+    esp_p, esp_t = esp32()
+    a_p, a_t = mq_module("MQ135", G.gas[0], PCB_BLUE, SILVER, stepped=False)
+    b_p, b_t = mq_module("MQ136", G.gas[1], PCB_GREEN, GOLD, stepped=True)
+    th_p, th_t = dht22()
+    div_p, div_t = divider()
+    body, lid = E["build_body"](G), E["build_lid"](G)
+    wires = build_wiring(esp_t, a_t, b_t, th_t, div_t)
+
+    modules = [("ESP32", esp_p), ("MQ135", a_p), ("MQ136", b_p), ("DHT22", th_p),
+               ("Voltage_Divider", div_p),
+               ("Enclosure_Body", [("Body", body, (0.20, 0.45, 0.70))]),
+               ("Enclosure_Lid", [("Lid", lid, (0.75, 0.75, 0.78))])]
+
+    # Part 1: every component on its own, in a grid
+    d1 = new_doc("Part1_Components")
+    cells = [(0, 80), (75, 80), (130, 80), (185, 80), (230, 80), (0, 0), (200, 0)]
+    for (title, parts), (cx, cy) in zip(modules, cells):
+        bb = Part.makeCompound([s for _, s, _ in parts]).BoundBox
+        shift = V(cx - bb.XMin, cy - bb.YMin, -bb.ZMin)
+        grp = group_of(d1, "G_" + title)
+        for name, shape, colour in parts:
+            s = shape.copy()
+            s.translate(shift)
+            add(d1, grp, name, s, colour)
+        note = d1.addObject("App::Annotation", "Label_" + title)
+        note.LabelText = [title.replace("_", " ")]
+        note.Position = V(cx, cy - 9, 0)
+    finish(d1)
+
+    # Part 2: everything mounted and wired
+    d2 = new_doc("Part2_Assembly")
+    for title, parts in modules:
+        grp = group_of(d2, "G_" + title)
+        see_through = {"Enclosure_Body": 70, "Enclosure_Lid": 70}.get(title, 0)
+        for name, shape, colour in parts:
+            add(d2, grp, name, shape, colour, see_through)
+    grp = group_of(d2, "G_Wiring")
+    for name, shape, colour in wires:
+        add(d2, grp, name, shape, colour)
+    finish(d2)
+
+    # Interference report
+    log = E["log"]
+    bad = []
+    solids = [(n, s) for _, parts in modules for n, s, _ in parts]
+    for wname, w, _ in wires:
+        for n, s in solids:
+            if n.endswith("_Pins"):
+                continue
+            v = w.common(s).Volume
+            if v > 0.05:
+                bad.append("%s passes through %s (%.2f mm3)" % (wname, n, v))
+    for title, parts in modules[:5]:
+        for n, s, _ in parts:
+            for en, es in (("Body", body), ("Lid", lid)):
+                v = s.common(es).Volume
+                if v > 0.05:
+                    bad.append("%s overlaps %s (%.2f mm3)" % (n, en, v))
+    log("Components: %d, wires: %d" % (len(modules), len(wires)))
+    for b in bad:
+        E["warn"](b)
+    log("RESULT: " + ("no interference found" if not bad else "%d problems" % len(bad)))
+    return modules, wires
+
+
+modules, wires = main()

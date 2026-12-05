@@ -1,0 +1,605 @@
+# -*- coding: utf-8 -*-
+# =============================================================================
+#  ESP32 E-Nose Sensor Chamber - parametric enclosure + simulation geometry
+#  FreeCAD macro. Uses only long-standing Part / BOPTools APIs, so it should run
+#  on FreeCAD 0.21 and 1.0 (tested only on 26.3, headless).
+# =============================================================================
+"""
+Layout (top view, units mm, origin = outer bottom-left-floor corner):
+
+          x  ->
+   +--------+-----------------------+--+---+--+------------------+
+   |  T/H   |    GAS SENSOR BAY     |P2|gap|P2|    ESP32 BAY     |
+==>|channel |:  2-4 MQ heads hang   |  |   |  |  own side + lid  |==> USB
+in |(DHT22/ |:  from the lid        |  |   |  |  vents          |
+let| BME280)|:                      |  |   |  |                  |
+   +--------+-----------------------+--+---+--+------------------+
+            P1 (slotted)       ^^^^ exhaust slots (side wall, y = max)
+
+Air path : inlet slots (end wall x = 0) -> T/H channel -> slotted partition P1
+           -> gas bay (past the MQ heads) -> exhaust slots in the side wall.
+Thermal  : the T/H sensor sees fresh air *upstream* of the MQ heaters, and the
+           ESP32 bay sits behind a double wall with an air gap (thermal break)
+           and is vented on its own, so its heat never enters the sample air.
+Mounting : MQ sensors and the T/H sensor are pushed through cut-outs in the
+           lid (PCBs on top of the lid, sensing heads hanging into the air
+           stream). Wires from the lid-mounted PCBs enter the ESP32 bay via
+           the lid wire hole. The ESP32 board sits on 4 floor standoffs.
+
+Objects created
+  Print_Parts/Enclosure_Body   - printable body (open top)
+  Print_Parts/Enclosure_Lid    - printable lid (shown lifted by LID_EXPLODE)
+  Simulation/Sim_FluidDomain   - air volume of the sample path -> CfdOF
+  Simulation/Sim_ThermalAssembly - conformal multi-solid compound
+                                 (body, lid, PCB, internal air, heat sources) -> FEM
+  Simulation/Sim_HeatSources   - ESP32 module + MQ heads (reference only)
+  Simulation/Sim_TH_Sensor     - T/H sensor body (temperature probe location)
+
+Re-running the macro closes and rebuilds the "SensorChamber" document, so the
+workflow is: edit the parameters below -> run again.
+"""
+
+import math
+
+import FreeCAD as App
+import Part
+
+try:  # BOPTools ships with FreeCAD since 0.17; guarded just in case.
+    from BOPTools import SplitAPI
+except ImportError:  # pragma: no cover
+    SplitAPI = None
+
+
+# =============================================================================
+#  PARAMETERS  (all lengths in mm)  - edit these, then re-run the macro
+# =============================================================================
+
+DOC_NAME = "SensorChamber"
+SAVE_PATH = ""            # e.g. r"C:\cad\sensor_chamber.FCStd"; "" = don't save
+
+# --- Shell -------------------------------------------------------------------
+WALL = 2.5                # outer wall thickness
+FLOOR = 2.5               # floor thickness
+LID_T = 3.0               # lid thickness
+CLEAR = 0.3               # fit clearance added per side to sensor/connector cut-outs
+LID_EXPLODE = 15.0        # display gap between body and lid (simulation uses the
+                          # assembled position)
+
+# --- Interior (chamber) sizes ---------------------------------------------------
+INNER_W = 60.0            # interior width (Y), shared by all bays
+INNER_H = 40.0            # interior height (Z): floor top -> lid underside
+TH_LEN = 30.0             # temperature/humidity channel length (X)
+GAS_LEN = 70.0            # gas sensor bay length (X)
+ESP_LEN = 62.0            # ESP32 bay length (X)
+PART_T = 2.0              # internal partition thickness
+ISO_GAP = 3.0             # air gap of the double wall isolating the ESP32 bay
+
+# --- Lid screws (square pillars in the 4 outer corners) ------------------------
+BOSS = 7.0                # pillar size (square)
+BOSS_PILOT_D = 2.5        # pilot hole for M3 self-tapping screws
+LID_SCREW_D = 3.4         # clearance hole in the lid
+
+# --- Vents ---------------------------------------------------------------------
+VENT_W = 2.0              # slot width (keep >= 1.5 for FDM printing)
+VENT_PITCH = 5.0          # slot centre-to-centre spacing
+VENT_Z_MARGIN = 6.0       # solid band kept above the floor and below the lid
+VENT_EDGE = 2.0           # solid band kept at both ends of every slotted span
+EXHAUST_FRACTION = 0.65   # exhaust slots cover this downstream fraction of the gas bay
+LID_VENT_LEN = 30.0       # length (Y) of the lid vent slots above the ESP32 bay
+
+# --- Gas sensors (MQ-series / MOX, mounted through the lid) --------------------
+N_GAS = 4                 # number of gas sensors (1..6 fit with defaults)
+GAS_COLS = 2              # sensors per row along X
+MQ_HEAD_D = 20.0          # sensor can diameter (MQ-2/3/135 ~ 19.5-20 mm: measure yours)
+MQ_HEAD_DROP = 12.0       # how far the can hangs below the lid underside
+MQ_SCREW_D = 3.2          # M3 clearance
+MQ_SCREW_OFFSETS = [(13.0, 0.0)]   # screw holes relative to each head centre
+                                   # ([] = none). Match your breakout board.
+
+# --- Temperature / humidity sensor (through the lid, in the inlet channel) -----
+TH_BODY_X = 15.5          # DHT22 ~ 15.1 x 7.7 footprint, BME280 board ~ 13 x 10
+TH_BODY_Y = 8.0
+TH_DROP = 20.0            # how far the sensor body hangs below the lid underside
+
+# --- ESP32 dev board (DOIT DevKit V1 30-pin defaults - measure your board!) ----
+ESP_BOARD_L = 51.5        # board length (X), USB end faces the +X end wall
+ESP_BOARD_W = 28.5        # board width (Y)
+ESP_PCB_T = 1.6
+ESP_HOLE_DX = 47.0        # mounting-hole spacing along X
+ESP_HOLE_DY = 23.5        # mounting-hole spacing along Y
+ESP_STANDOFF_D = 6.0
+ESP_STANDOFF_H = 5.0
+ESP_STANDOFF_PILOT = 2.5  # M3 self-tap (use 2.0 for M2.5)
+ESP_USB_GAP = 2.0         # gap between board edge and the end wall
+ESP_MODULE_L = 25.5       # WROOM module (heat source), along X
+ESP_MODULE_W = 18.0
+ESP_MODULE_H = 3.2
+
+# --- Wiring / power pass-throughs ----------------------------------------------
+USB_SLOT_W = 12.0         # micro-USB / USB-C plug overmould opening
+USB_SLOT_H = 8.0
+USB_Z_ABOVE_PCB = 1.5     # USB connector centre height above PCB top
+CABLE_W = 10.0            # notch at floor level through the double wall (gas <-> ESP)
+CABLE_H = 5.0             # set CABLE_W = 0 to disable. Seal it with silicone/foam!
+LID_WIRE_D = 8.0          # hole in the lid over the ESP32 bay for sensor wiring
+GLAND_D = 0.0             # optional round cable gland in the ESP end wall
+                          # (12.5 = PG7 / M12). 0 = none
+GLAND_Y_OFFSET = -18.0    # gland position relative to the wall centre (Y)
+
+# --- Heat loads (only used for the printed simulation hints) -------------------
+P_ESP32_W = 0.5           # average ESP32 dissipation with Wi-Fi (W)
+P_MQ_W = 0.8              # per MQ heater, 5 V / ~33 ohm (W)
+
+# =============================================================================
+#  Implementation - nothing below needs editing for normal use
+# =============================================================================
+
+V = App.Vector
+EPS = 0.5      # cutter overshoot so boolean cuts never leave zero-thickness skins
+TOL = 1e-4     # geometric comparison tolerance
+
+
+def log(msg=""):
+    App.Console.PrintMessage(str(msg) + "\n")
+
+
+def warn(msg):
+    App.Console.PrintWarning("WARNING: " + str(msg) + "\n")
+
+
+# --- Primitive helpers -----------------------------------------------------------
+
+def box(x0, y0, z0, dx, dy, dz):
+    """Axis-aligned box from its min corner and size."""
+    return Part.makeBox(dx, dy, dz, V(x0, y0, z0))
+
+
+def zcyl(cx, cy, z0, d, h):
+    """Vertical cylinder: centre (cx, cy), base at z0, diameter d, height h."""
+    return Part.makeCylinder(d / 2.0, h, V(cx, cy, z0), V(0, 0, 1))
+
+
+def xcyl(x0, cy, cz, d, length):
+    """Cylinder along +X starting at x0."""
+    return Part.makeCylinder(d / 2.0, length, V(x0, cy, cz), V(1, 0, 0))
+
+
+def fuse(shapes):
+    shapes = [s for s in shapes if s is not None]
+    if len(shapes) == 1:
+        return shapes[0]
+    return shapes[0].fuse(shapes[1:]).removeSplitter()
+
+
+def cut(base, tools):
+    tools = [t for t in tools if t is not None]
+    if not tools:
+        return base
+    return base.cut(tools).removeSplitter()
+
+
+def slot_centres(a, b, width, pitch):
+    """Centres of as many slots of `width` at `pitch` as fit in [a, b], centred."""
+    span = b - a
+    if span < width:
+        return []
+    n = int(math.floor((span - width) / pitch + 1e-9)) + 1
+    total = (n - 1) * pitch
+    mid = 0.5 * (a + b)
+    return [mid - total / 2.0 + i * pitch for i in range(n)]
+
+
+def slots_x_wall(x0, thick, y_a, y_b, z_a, z_b, extra=0.0):
+    """Vertical slots through a wall whose faces are normal to X.
+    extra > 0 -> cutter overshoot; extra = 0 -> exact void (fluid 'plug')."""
+    return [box(x0 - extra, yc - VENT_W / 2.0, z_a, thick + 2 * extra, VENT_W, z_b - z_a)
+            for yc in slot_centres(y_a, y_b, VENT_W, VENT_PITCH)]
+
+
+def slots_y_wall(y0, thick, x_a, x_b, z_a, z_b, extra=0.0):
+    """Vertical slots through a wall whose faces are normal to Y."""
+    return [box(xc - VENT_W / 2.0, y0 - extra, z_a, VENT_W, thick + 2 * extra, z_b - z_a)
+            for xc in slot_centres(x_a, x_b, VENT_W, VENT_PITCH)]
+
+
+# --- Derived layout ----------------------------------------------------------------
+
+class Geo(object):
+    """Every derived coordinate in one place, computed from the parameters."""
+
+    def __init__(self):
+        # X stations: wall | T/H | P1 | gas | P2a | gap | P2b | ESP | wall
+        self.x_th0 = WALL
+        self.x_th1 = self.x_th0 + TH_LEN
+        self.x_gas0 = self.x_th1 + PART_T
+        self.x_gas1 = self.x_gas0 + GAS_LEN
+        self.x_gap0 = self.x_gas1 + PART_T
+        self.x_gap1 = self.x_gap0 + ISO_GAP
+        self.x_esp0 = self.x_gap1 + PART_T
+        self.x_esp1 = self.x_esp0 + ESP_LEN
+        self.L = self.x_esp1 + WALL
+
+        self.y0, self.y1 = WALL, WALL + INNER_W
+        self.W = self.y1 + WALL
+        self.ym = 0.5 * (self.y0 + self.y1)
+
+        self.z0, self.z1 = FLOOR, FLOOR + INNER_H
+        self.H = self.z1                      # body height (lid sits on top)
+
+        # vent band height (shared by all wall slots)
+        self.vz0 = self.z0 + VENT_Z_MARGIN
+        self.vz1 = self.z1 - VENT_Z_MARGIN
+
+        # gas sensor head centres: GAS_COLS per row, rows centred in Y
+        self.gas_rows = int(math.ceil(N_GAS / float(GAS_COLS)))
+        self.gas = []
+        for k in range(N_GAS):
+            i, j = k % GAS_COLS, k // GAS_COLS
+            in_row = min(GAS_COLS, N_GAS - j * GAS_COLS)
+            self.gas.append((self.x_gas0 + GAS_LEN * (i + 0.5) / in_row,
+                             self.y0 + INNER_W * (j + 0.5) / self.gas_rows))
+
+        # T/H sensor centred in its channel
+        self.th = (0.5 * (self.x_th0 + self.x_th1), self.ym)
+
+        # ESP32 board: USB end towards the +X end wall, centred in Y
+        self.bx1 = self.x_esp1 - ESP_USB_GAP
+        self.bx0 = self.bx1 - ESP_BOARD_L
+        self.bcx = 0.5 * (self.bx0 + self.bx1)
+        self.pcb_z = self.z0 + ESP_STANDOFF_H           # PCB underside
+        self.usb_zc = self.pcb_z + ESP_PCB_T + USB_Z_ABOVE_PCB
+
+        # corner pillar min-corners (x, y)
+        self.pillars = [(x, y) for x in (self.x_th0, self.x_esp1 - BOSS)
+                        for y in (self.y0, self.y1 - BOSS)]
+
+        self.check()
+
+    def check(self):
+        """Fail early with a readable message instead of producing broken solids."""
+        errs = []
+        hole = MQ_HEAD_D + 2 * CLEAR
+        if not 1 <= N_GAS:
+            errs.append("N_GAS must be >= 1")
+        if GAS_LEN / float(GAS_COLS) < hole + 2:
+            errs.append("GAS_LEN too short for %d MQ heads per row" % GAS_COLS)
+        if INNER_W / float(self.gas_rows) < hole + 2:
+            errs.append("INNER_W too narrow for %d rows of MQ heads" % self.gas_rows)
+        if MQ_HEAD_DROP > INNER_H - 5 or TH_DROP > INNER_H - 5:
+            errs.append("sensor drop leaves < 5 mm of air below the sensor")
+        if TH_BODY_X + 2 * CLEAR > TH_LEN - 2:
+            errs.append("TH_LEN too short for the T/H sensor body")
+        if TH_BODY_Y / 2.0 + CLEAR > INNER_W / 2.0 - BOSS:
+            errs.append("T/H sensor collides with the corner pillars")
+        if ESP_BOARD_L + ESP_USB_GAP > ESP_LEN - 2:
+            errs.append("ESP_LEN too short for the ESP32 board")
+        if ESP_BOARD_W / 2.0 > INNER_W / 2.0 - BOSS:
+            errs.append("ESP32 board collides with the corner pillars")
+        if self.vz1 - self.vz0 < 5:
+            errs.append("VENT_Z_MARGIN leaves no room for vent slots")
+        if self.usb_zc - USB_SLOT_H / 2.0 < self.z0:
+            errs.append("USB slot would cut into the floor")
+        if errs:
+            raise ValueError("Invalid parameters:\n  - " + "\n  - ".join(errs))
+
+
+# --- Part builders -------------------------------------------------------------------
+
+def pillar_shapes(G, only_th=False):
+    out = []
+    for (x, y) in G.pillars:
+        if only_th and x > G.x_th1:
+            continue
+        out.append(box(x, y, G.z0 - EPS, BOSS, BOSS, INNER_H + EPS))
+    return out
+
+
+def standoff_centres(G):
+    return [(G.bcx + sx * ESP_HOLE_DX / 2.0, G.ym + sy * ESP_HOLE_DY / 2.0)
+            for sx in (-1, 1) for sy in (-1, 1)]
+
+
+def build_body(G):
+    """Open-top body: shell - bays + pillars/standoffs - vents/holes."""
+    shell = box(0, 0, 0, G.L, G.W, G.H)
+    bays = [box(x0, G.y0, G.z0, x1 - x0, INNER_W, INNER_H + EPS)
+            for (x0, x1) in ((G.x_th0, G.x_th1), (G.x_gas0, G.x_gas1),
+                             (G.x_gap0, G.x_gap1), (G.x_esp0, G.x_esp1))]
+    body = cut(shell, bays)
+
+    # Solid additions (overlap the floor/walls by EPS so they fuse cleanly)
+    adds = pillar_shapes(G)
+    adds += [zcyl(x, y, G.z0 - EPS, ESP_STANDOFF_D, ESP_STANDOFF_H + EPS)
+             for (x, y) in standoff_centres(G)]
+    body = fuse([body] + adds)
+
+    # Holes and openings
+    tools = []
+    for (x, y) in G.pillars:     # lid screw pilots, 3 mm of solid left at the bottom
+        tools.append(zcyl(x + BOSS / 2.0, y + BOSS / 2.0, G.z0 + 3.0,
+                          BOSS_PILOT_D, INNER_H - 3.0 + EPS))
+    for (x, y) in standoff_centres(G):
+        tools.append(zcyl(x, y, G.z0, ESP_STANDOFF_PILOT, ESP_STANDOFF_H + EPS))
+
+    # Inlet: end wall x = 0, beside the corner pillars
+    tools += slots_x_wall(0.0, WALL, G.y0 + BOSS + VENT_EDGE, G.y1 - BOSS - VENT_EDGE,
+                          G.vz0, G.vz1, extra=EPS)
+    # P1: T/H channel -> gas bay
+    tools += slots_x_wall(G.x_th1, PART_T, G.y0 + VENT_EDGE, G.y1 - VENT_EDGE,
+                          G.vz0, G.vz1, extra=EPS)
+    # Exhaust: side wall y = max, downstream part of the gas bay
+    tools += slots_y_wall(G.y1, WALL, G.x_gas0 + GAS_LEN * (1 - EXHAUST_FRACTION),
+                          G.x_gas1 - VENT_EDGE, G.vz0, G.vz1, extra=EPS)
+    # ESP32 bay: its own vents in both side walls (separate from the sample air)
+    for y in (0.0, G.y1):
+        tools += slots_y_wall(y, WALL, G.x_esp0 + VENT_EDGE, G.x_esp1 - BOSS - VENT_EDGE,
+                              G.vz0, G.vz1, extra=EPS)
+    # USB / power opening in the ESP end wall
+    tools.append(box(G.x_esp1 - EPS, G.ym - USB_SLOT_W / 2.0, G.usb_zc - USB_SLOT_H / 2.0,
+                     WALL + 2 * EPS, USB_SLOT_W, USB_SLOT_H))
+    # Optional cable gland
+    if GLAND_D > 0:
+        tools.append(xcyl(G.x_esp1 - EPS, G.ym + GLAND_Y_OFFSET, G.z0 + 0.6 * INNER_H,
+                          GLAND_D, WALL + 2 * EPS))
+    # Wiring notch through the double wall at floor level
+    if CABLE_W > 0:
+        tools.append(box(G.x_gas1 - EPS, G.ym - CABLE_W / 2.0, G.z0,
+                         (G.x_esp0 - G.x_gas1) + 2 * EPS, CABLE_W, CABLE_H))
+    return cut(body, tools)
+
+
+def build_lid(G):
+    """Lid in its assembled position (underside at z = G.H)."""
+    z = G.H
+    lid = box(0, 0, z, G.L, G.W, LID_T)
+    tools = []
+    for (x, y) in G.gas:
+        tools.append(zcyl(x, y, z - EPS, MQ_HEAD_D + 2 * CLEAR, LID_T + 2 * EPS))
+        for (dx, dy) in MQ_SCREW_OFFSETS:
+            tools.append(zcyl(x + dx, y + dy, z - EPS, MQ_SCREW_D, LID_T + 2 * EPS))
+    tx, ty = G.th
+    tools.append(box(tx - TH_BODY_X / 2.0 - CLEAR, ty - TH_BODY_Y / 2.0 - CLEAR, z - EPS,
+                     TH_BODY_X + 2 * CLEAR, TH_BODY_Y + 2 * CLEAR, LID_T + 2 * EPS))
+    for (x, y) in G.pillars:
+        tools.append(zcyl(x + BOSS / 2.0, y + BOSS / 2.0, z - EPS, LID_SCREW_D, LID_T + 2 * EPS))
+    wire_x = G.x_esp0 + LID_WIRE_D / 2.0 + 4.0
+    if LID_WIRE_D > 0:
+        tools.append(zcyl(wire_x, G.ym, z - EPS, LID_WIRE_D, LID_T + 2 * EPS))
+    # Lid vents over the ESP32 bay (warm air leaves upwards, away from the sample path)
+    for xc in slot_centres(wire_x + LID_WIRE_D / 2.0 + 4.0, G.x_esp1 - BOSS - VENT_EDGE,
+                           VENT_W, VENT_PITCH):
+        tools.append(box(xc - VENT_W / 2.0, G.ym - LID_VENT_LEN / 2.0, z - EPS,
+                         VENT_W, LID_VENT_LEN, LID_T + 2 * EPS))
+    return cut(lid, tools)
+
+
+def build_heat_sources(G):
+    """Simplified heat-generating bodies (ordered dict-like list of (name, shape))."""
+    src = [("ESP32_module", box(G.bx0 + 1.0, G.ym - ESP_MODULE_W / 2.0, G.pcb_z + ESP_PCB_T,
+                                ESP_MODULE_L, ESP_MODULE_W, ESP_MODULE_H))]
+    for i, (x, y) in enumerate(G.gas):
+        src.append(("MQ%d" % (i + 1), zcyl(x, y, G.z1 - MQ_HEAD_DROP, MQ_HEAD_D, MQ_HEAD_DROP)))
+    return src
+
+
+def build_th_sensor(G):
+    tx, ty = G.th
+    return box(tx - TH_BODY_X / 2.0, ty - TH_BODY_Y / 2.0, G.z1 - TH_DROP,
+               TH_BODY_X, TH_BODY_Y, TH_DROP)
+
+
+def build_fluid_domain(G, sources, th_sensor):
+    """Air in the sample path: inlet slots + T/H channel + P1 slots + gas bay +
+    exhaust slots, minus pillars and sensor bodies. The slot 'plugs' use the
+    exact wall thickness, so their outer faces are the CFD inlet/outlet patches.
+    Lid holes are assumed sealed by the sensors themselves."""
+    parts = [box(G.x_th0, G.y0, G.z0, TH_LEN, INNER_W, INNER_H),
+             box(G.x_gas0, G.y0, G.z0, GAS_LEN, INNER_W, INNER_H)]
+    parts += slots_x_wall(0.0, WALL, G.y0 + BOSS + VENT_EDGE, G.y1 - BOSS - VENT_EDGE,
+                          G.vz0, G.vz1)
+    parts += slots_x_wall(G.x_th1, PART_T, G.y0 + VENT_EDGE, G.y1 - VENT_EDGE, G.vz0, G.vz1)
+    parts += slots_y_wall(G.y1, WALL, G.x_gas0 + GAS_LEN * (1 - EXHAUST_FRACTION),
+                          G.x_gas1 - VENT_EDGE, G.vz0, G.vz1)
+    fluid = fuse(parts)
+    holes = pillar_shapes(G, only_th=True) + [th_sensor]
+    holes += [s for (n, s) in sources if n.startswith("MQ")]
+    return cut(fluid, holes)
+
+
+def build_thermal_assembly(G, body, lid, sources):
+    """Conformal compound for a conduction-only FEM study:
+    body + lid + ESP32 PCB + all internal air + heat sources, sharing faces where they touch."""
+    air = box(G.x_th0, G.y0, G.z0, G.x_esp1 - G.x_th0, INNER_W, INNER_H)
+    air = cut(air, [body] + [s for (_, s) in sources])
+    pcb = box(G.bx0, G.ym - ESP_BOARD_W / 2.0, G.pcb_z, ESP_BOARD_L, ESP_BOARD_W, ESP_PCB_T)
+    pcb = cut(pcb, [zcyl(x, y, G.pcb_z - EPS, ESP_STANDOFF_PILOT, ESP_PCB_T + 2 * EPS)
+                    for (x, y) in standoff_centres(G)])
+    air = cut(air, [pcb])
+    labelled = [("Body", body), ("Lid", lid), ("ESP32_PCB", pcb), ("Air", air)] + list(sources)
+    shapes = [s for (_, s) in labelled]
+    if SplitAPI is not None:
+        comp = SplitAPI.booleanFragments(shapes, "Standard", 0.0)
+    else:
+        warn("BOPTools not found - thermal compound is NOT conformal")
+        comp = Part.makeCompound(shapes)
+    # Map every resulting solid back to the input it came from
+    mapping = []
+    for idx, sol in enumerate(comp.Solids):
+        owner = "?"
+        for (name, shp) in labelled:
+            try:
+                if sol.common(shp).Volume > 0.5 * sol.Volume:
+                    owner = name
+                    break
+            except Exception:
+                pass
+        mapping.append(("Solid%d" % (idx + 1), owner, sol.Volume))
+    return comp, mapping
+
+
+# --- Face finders (for CfdOF / FEM boundary selection) ----------------------------
+
+def faces_where(shape, pred):
+    return ["Face%d" % (i + 1) for i, f in enumerate(shape.Faces) if pred(f)]
+
+
+def face_area(shape, names):
+    return sum(shape.getElement(n).Area for n in names)
+
+
+# --- Verification -------------------------------------------------------------------
+
+def verify(name, shape, expect_solids=None):
+    """Validity + topology report. Returns True when the shape is usable."""
+    ok = shape.isValid()
+    try:
+        shape.check(True)          # raises with a description on BRep errors
+    except Exception as e:  # noqa: BLE001 - we want the message whatever it is
+        ok = False
+        warn("%s: shape.check() failed: %s" % (name, e))
+    n = len(shape.Solids)
+    if expect_solids is not None and n != expect_solids:
+        ok = False
+        warn("%s: expected %d solid(s), got %d" % (name, expect_solids, n))
+    bb = shape.BoundBox
+    log("  %-22s %-4s solids=%-2d faces=%-4d vol=%10.1f mm3  bbox=%.1f x %.1f x %.1f"
+        % (name, "OK" if ok else "FAIL", n, len(shape.Faces), shape.Volume,
+           bb.XLength, bb.YLength, bb.ZLength))
+    return ok
+
+
+def overlap(a, b):
+    try:
+        return a.common(b).Volume
+    except Exception:  # noqa: BLE001
+        return float("nan")
+
+
+# --- Document / GUI ---------------------------------------------------------------------
+
+def add_feature(doc, name, shape, group=None):
+    obj = doc.addObject("Part::Feature", name)
+    obj.Shape = shape
+    if group is not None:
+        group.addObject(obj)
+    return obj
+
+
+def style(objs):
+    if not App.GuiUp:
+        return
+    import FreeCADGui as Gui
+    colours = {
+        "Enclosure_Body": ((0.20, 0.45, 0.70), 0),
+        "Enclosure_Lid": ((0.75, 0.75, 0.78), 40),
+        "Sim_FluidDomain": ((0.30, 0.80, 0.95), 50),
+        "Sim_ThermalAssembly": ((0.95, 0.55, 0.20), 60),
+        "Sim_HeatSources": ((0.90, 0.15, 0.15), 0),
+        "Sim_TH_Sensor": ((0.20, 0.75, 0.30), 0),
+    }
+    for o in objs:
+        if o.Name in colours and o.ViewObject is not None:
+            c, t = colours[o.Name]
+            o.ViewObject.ShapeColor = c
+            o.ViewObject.Transparency = t
+        if o.Name.startswith("Sim_") and o.ViewObject is not None:
+            o.ViewObject.Visibility = False      # start with only the print parts shown
+    Gui.activeDocument().activeView().viewIsometric()
+    Gui.SendMsgToActiveView("ViewFit")
+
+
+# --- Main -----------------------------------------------------------------------------
+
+def main():
+    G = Geo()
+    if DOC_NAME in App.listDocuments():
+        App.closeDocument(DOC_NAME)
+    doc = App.newDocument(DOC_NAME)
+
+    log("=" * 78)
+    log("ESP32 E-Nose sensor chamber: outer %.1f x %.1f x %.1f mm (+ lid %.1f)"
+        % (G.L, G.W, G.H, LID_T))
+
+    body = build_body(G)
+    lid = build_lid(G)
+    sources = build_heat_sources(G)
+    th = build_th_sensor(G)
+    fluid = build_fluid_domain(G, sources, th)
+    thermal, mapping = build_thermal_assembly(G, body, lid, sources)
+
+    g_print = doc.addObject("App::DocumentObjectGroup", "Print_Parts")
+    g_sim = doc.addObject("App::DocumentObjectGroup", "Simulation")
+    lid_display = lid.copy()
+    lid_display.translate(V(0, 0, LID_EXPLODE))
+    objs = [
+        add_feature(doc, "Enclosure_Body", body, g_print),
+        add_feature(doc, "Enclosure_Lid", lid_display, g_print),
+        add_feature(doc, "Sim_FluidDomain", fluid, g_sim),
+        add_feature(doc, "Sim_ThermalAssembly", thermal, g_sim),
+        add_feature(doc, "Sim_HeatSources", Part.makeCompound([s for (_, s) in sources]), g_sim),
+        add_feature(doc, "Sim_TH_Sensor", th, g_sim),
+    ]
+    doc.recompute()
+
+    # ---------------- verification report ----------------
+    log("-" * 78)
+    log("Geometry checks")
+    ok = True
+    ok &= verify("Enclosure_Body", body, 1)
+    ok &= verify("Enclosure_Lid", lid, 1)
+    ok &= verify("Sim_FluidDomain", fluid, 1)
+    ok &= verify("Sim_ThermalAssembly", thermal)
+    for (n, s) in sources:
+        ok &= verify("  src " + n, s, 1)
+    checks = [("body/lid overlap", overlap(body, lid)),
+              ("body/fluid overlap", overlap(body, fluid)),
+              ("body/heat-source overlap", sum(overlap(body, s) for (_, s) in sources))]
+    for (label, v) in checks:
+        good = v < 1e-3
+        ok &= good
+        log("  %-28s %10.4f mm3  %s" % (label, v, "OK" if good else "FAIL (interference)"))
+
+    # ---------------- CfdOF hints ----------------
+    inlet = faces_where(fluid, lambda f: abs(f.CenterOfMass.x) < TOL)
+    outlet = faces_where(fluid, lambda f: abs(f.CenterOfMass.y - G.W) < TOL)
+    mq_r = MQ_HEAD_D / 2.0 + TOL
+    mq_faces = faces_where(fluid, lambda f: any(
+        math.hypot(f.CenterOfMass.x - x, f.CenterOfMass.y - y) < mq_r
+        and f.CenterOfMass.z > G.z1 - MQ_HEAD_DROP - TOL for (x, y) in G.gas))
+    a_in, a_out = face_area(fluid, inlet), face_area(fluid, outlet)
+    log("-" * 78)
+    log("CfdOF (object Sim_FluidDomain)")
+    log("  Inlet  faces (%d, %.1f mm2): %s" % (len(inlet), a_in, ", ".join(inlet)))
+    log("  Outlet faces (%d, %.1f mm2): %s" % (len(outlet), a_out, ", ".join(outlet)))
+    log("  MQ head wall faces (heat-flux walls if you enable energy): %s" % ", ".join(mq_faces))
+    log("  Smallest feature = vent slot width %.1f mm -> use <= %.2f mm cells in the slots"
+        % (VENT_W, VENT_W / 3.0))
+    if a_out < a_in:
+        warn("exhaust area < inlet area: raise EXHAUST_FRACTION to avoid back-pressure")
+
+    # ---------------- FEM hints ----------------
+    log("-" * 78)
+    log("FEM (object Sim_ThermalAssembly) - solid map for material/heat-source selection")
+    for (sname, owner, vol) in mapping:
+        extra = ""
+        if owner == "ESP32_module":
+            extra = "  -> %.2f W = %.3g W/m3" % (P_ESP32_W, P_ESP32_W / (vol * 1e-9))
+        elif owner.startswith("MQ"):
+            extra = "  -> %.2f W = %.3g W/m3" % (P_MQ_W, P_MQ_W / (vol * 1e-9))
+        log("  %-8s %-14s vol=%10.1f mm3%s" % (sname, owner, vol, extra))
+    log("  (FreeCAD 0.21 wants W/kg: divide W/m3 by the density you assign)")
+    log("  T/H probe point (mm): (%.1f, %.1f, %.1f)"
+        % (G.th[0], G.th[1], G.z1 - TH_DROP / 2.0))
+    log("  Total heat: %.2f W" % (P_ESP32_W + N_GAS * P_MQ_W))
+    log("-" * 78)
+    log("RESULT: %s" % ("all checks passed" if ok else "CHECK THE WARNINGS ABOVE"))
+    log("=" * 78)
+
+    style(objs)
+    if SAVE_PATH:
+        doc.saveAs(SAVE_PATH)
+        log("Saved to " + SAVE_PATH)
+    return doc
+
+
+main()
