@@ -153,3 +153,5 @@ The screens follow the Figma file `meat-prblm`. Additions to it: a dark theme (t
 add an e-nose reading, "Test sensor values", a sign-out icon, and the
 low-reliability note. The NH₃ tile shows the raw MQ-135 value, not ppm. It was checked in the web
 build, not on a phone or emulator.
+## Assets & Datasets
+- [Project Drive Folder](https://drive.google.com/drive/u/1/folders/1A7x1LiQRH-Z4XXlr1SyRhd43w_g6BCK6)
